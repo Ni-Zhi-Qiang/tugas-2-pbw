@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tracking Delivery Order | SITTA UT</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/vue@2.6.14/dist/vue.js"></script>
+</head>
+<body>
+    <div id="app">
+        <h2>Tracking Delivery Order (DO)</h2>
+        <p><a href="index.html">← Kembali ke Beranda</a></p>
+
+        <div class="do-form-group">
+            <h3>➕ Input Delivery Order Baru</h3>
+            <form @submit.prevent="addDeliveryOrder">
+
+                <div class="form-row">
+                    <label>Nomor DO (Otomatis):</label>
+                    <input type="text" :value="nextDONumber" readonly>
+                </div>
+
+                <div class="form-row">
+                    <label>NIM:</label>
+                    <input type="text" v-model="newDO.nim" required>
+                </div>
+
+                <div class="form-row">
+                    <label>Nama:</label>
+                    <input type="text" v-model="newDO.nama" required>
+                </div>
+
+                <div class="form-row">
+                    <label>Ekspedisi:</label>
+                    <select v-model="newDO.ekspedisi" required>
+                        <option value="">-- Pilih Ekspedisi --</option>
+                        <option v-for="kirim in ekspedisiList" :value="kirim.kode">
+                            {{ kirim.nama }}
+                        </option>
+                    </select>
+                </div>
+
+                <div class="form-row">
+                    <label>Paket Bahan Ajar:</label>
+                    <select v-model="newDO.kodePaket" required>
+                        <option value="">-- Pilih Paket --</option>
+                        <option v-for="paket in paketList" :value="paket.kode">
+                            [{{ paket.kode }}] {{ paket.nama }}
+                        </option>
+                    </select>
+                </div>
+
+                <div class="detail-paket" v-if="selectedPaketDetail" style="grid-column: 1 / -1; margin-left: 20px; font-size: 0.95em;">
+                    <b>Isi Paket:</b>
+                    <ul style="margin-top: 5px; list-style: disc; margin-left: 20px; border-left: none;">
+                        <li v-for="isi in selectedPaketDetail.isi">{{ isi }}</li>
+                    </ul>
+                </div>
+
+                <div class="form-row">
+                    <label>Tanggal Kirim:</label>
+                    <input type="date" v-model="newDO.tanggalKirim" required>
+                </div>
+
+                <div class="form-row">
+                    <label>Total Harga:</label>
+                    <input type="text" :value="totalHarga.toLocaleString('id-ID', { style: 'currency', currency: 'IDR' })" readonly>
+                </div>
+
+                <div class="form-actions" style="grid-column: 1 / -1;">
+                    <button type="submit" class="btn-primary">Tambah DO</button>
+                </div>
+            </form>
+        </div>
+
+        <h3>📦 Status Tracking Delivery Order (DO)</h3>
+        <div v-for="(doItem, doNumber) in tracking" :key="doNumber" class="do-tracking-item">
+
+            <h4>{{ doNumber }} - {{ doItem.nama }} ({{ doItem.nim }})</h4>
+
+            <div class="do-details-grid">
+                <div class="detail-row">
+                    <span class="detail-label">Status:</span>
+                    <span class="detail-value status-info">{{ doItem.status }}</span>
+                </div>
+
+                <div class="detail-row">
+                    <span class="detail-label">Ekspedisi:</span>
+                    <span class="detail-value">{{ doItem.ekspedisi }}</span>
+                </div>
+
+                <div class="detail-row">
+                    <span class="detail-label">Tanggal Kirim:</span>
+                    <span class="detail-value">{{ doItem.tanggalKirim }}</span>
+                </div>
+
+                <div class="detail-row">
+                    <span class="detail-label">Total:</span>
+                    <span class="detail-value">
+                        {{ doItem.total.toLocaleString('id-ID', { style: 'currency', currency: 'IDR' }) }}
+                    </span>
+                </div>
+            </div>
+            <h5>Riwayat Perjalanan:</h5>
+
+            <ul>
+                <li v-for="riwayat in doItem.perjalanan">
+                    [{{ riwayat.waktu }}] {{ riwayat.keterangan }}
+                </li>
+            </ul>
+        </div>
+        <p v-if="Object.keys(tracking).length === 0">Belum ada Delivery Order yang tercatat.</p>
+
+    </div>
+
+    <script src="js/dataBahanAjar.js"></script>
+    <script src="js/tracking-app.js"></script>
+</body>
+</html>

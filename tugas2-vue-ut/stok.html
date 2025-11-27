@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stok Bahan Ajar | SITTA UT</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/vue@2.6.14/dist/vue.js"></script>
+</head>
+<body>
+    <div id="app">
+        <h2>Daftar Stok Bahan Ajar</h2>
+        <p><a href="index.html">← Kembali ke Beranda</a></p>
+
+        <div class="filter-group">
+            <h3>➕ Tambah Bahan Ajar Baru</h3>
+            <form @submit.prevent="addBahanAjar">
+                <div class="form-row">
+                    <label for="kode">Kode MK:</label>
+                    <input type="text" id="kode" v-model="newBahanAjar.kode">
+                    <span v-if="formErrors.kode" class="error">{{ formErrors.kode }}</span>
+                </div>
+
+                <div class="form-row">
+                    <label for="judul">Judul MK:</label>
+                    <input type="text" id="judul" v-model="newBahanAjar.judul">
+                    <span v-if="formErrors.judul" class="error">{{ formErrors.judul }}</span>
+                </div>
+
+                <div class="form-row">
+                    <label for="kat">Kategori:</label>
+                    <select id="kat" v-model="newBahanAjar.kategori">
+                        <option value="">-- Pilih Kategori --</option>
+                        <option v-for="kat in kategoriList" :value="kat">{{ kat }}</option>
+                    </select>
+                </div>
+
+                <div class="form-row">
+                    <label for="upbjj">UT-Daerah (UPBJJ):</label>
+                    <select id="upbjj" v-model="newBahanAjar.upbjj">
+                        <option value="">-- Pilih UPBJJ --</option>
+                        <option v-for="upbjj in upbjjList" :value="upbjj">{{ upbjj }}</option>
+                    </select>
+                </div>
+
+                <div class="form-row">
+                    <label for="rak">Lokasi Rak:</label>
+                    <input type="text" id="rak" v-model="newBahanAjar.lokasiRak">
+                </div>
+
+                <div class="form-row">
+                    <label for="harga">Harga:</label>
+                    <input type="number" id="harga" v-model.number="newBahanAjar.harga" min="0">
+                    <span v-if="formErrors.harga" class="error">{{ formErrors.harga }}</span>
+                </div>
+
+                <div class="form-row">
+                    <label for="qty">Stok (Qty):</label>
+                    <input type="number" id="qty" v-model.number="newBahanAjar.qty" min="0">
+                    <span v-if="formErrors.qty" class="error">{{ formErrors.qty }}</span>
+                </div>
+
+                <div class="form-row">
+                    <label for="safety">Safety Stok:</label>
+                    <input type="number" id="safety" v-model.number="newBahanAjar.safety" min="0">
+                    <span v-if="formErrors.safety" class="error">{{ formErrors.safety }}</span>
+                </div>
+
+                <div class="form-row">
+                    <label for="catatan">Catatan HTML:</label>
+                    <input type="text" id="catatan" v-model="newBahanAjar.catatanHTML">
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit">Tambah Data</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="filter-group">
+            <h3>🔎 Filter & Sort Stok</h3>
+
+            <form>
+                <div class="form-row">
+                    <label for="filterUpbjj">Filter UT-Daerah:</label>
+                    <select id="filterUpbjj" v-model="filterUpbjj">
+                        <option value="">-- Semua Daerah --</option>
+                        <option v-for="upbjj in upbjjList" :value="upbjj">{{ upbjj }}</option>
+                    </select>
+                </div>
+
+                <div class="form-row" v-if="showKategoriFilter()">
+                    <label for="filterKategori">Filter Kategori:</label>
+                    <select id="filterKategori" v-model="filterKategori">
+                        <option value="">-- Semua Kategori --</option>
+                        <option v-for="kat in kategoriList" :value="kat">{{ kat }}</option>
+                    </select>
+                </div>
+
+                <div class="form-row" :style="{ 'grid-column': showKategoriFilter() ? 'auto' : '1 / -1' }">
+                    <label>Tampilkan Stok Re-order:</label>
+                    <label style="margin-top: 0;">
+                        <input type="checkbox" v-model="filterReorder"> Qty < Safety atau Qty = 0
+                    </label>
+                </div>
+
+                <div class="form-row">
+                    <label for="sortBy">Urutkan Berdasarkan:</label>
+                    <select id="sortBy" v-model="sortBy">
+                        <option value="judul">Judul</option>
+                        <option value="qty">Stok (Qty)</option>
+                        <option value="harga">Harga</option>
+                    </select>
+                </div>
+
+                <div class="form-row">
+                    <label for="sortDirection">Arah Urutan:</label>
+                    <select id="sortDirection" v-model="sortDirection">
+                        <option value="asc">Ascending (A-Z/Kecil-Besar)</option>
+                        <option value="desc">Descending (Z-A/Besar-Kecil)</option>
+                    </select>
+                </div>
+
+                <div class="form-actions" style="grid-column: 1 / -1;">
+                    <button type="button" @click="resetFilters">Reset Filter</button>
+                </div>
+            </form>
+        </div>
+
+        <h3>Tabel Stok Bahan Ajar (Total Data: {{ filteredSortedStok.length }})</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Kode / Nama MK</th>
+                    <th>Kategori</th>
+                    <th>UT-Daerah</th>
+                    <th>Lokasi Rak</th>
+                    <th>Jumlah Stok (Qty)</th>
+                    <th>Stok Safety</th>
+                    <th>Status</th>
+                    <th>Catatan</th>
+                    <th>Aksi (Edit Qty)</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr v-for="item in filteredSortedStok" :key="item.kode">
+                    <td><b>{{ item.kode }}</b> <br> {{ item.judul }}</td>
+                    <td>{{ item.kategori }}</td>
+                    <td>{{ item.upbjj }}</td>
+                    <td>{{ item.lokasiRak }}</td>
+
+                    <td>
+                        <span v-if="editingItem && editingItem.kode === item.kode">
+                            <input type="number" v-model.number="tempQty" min="0" style="width: 60px;">
+                        </span>
+                        <span v-else>{{ item.qty }}</span>
+                    </td>
+
+                    <td>{{ item.safety }}</td>
+
+                    <td>
+                        <span :class="['status-' + getStatus(item).text.toLowerCase()]">
+                            {{ getStatus(item).symbol }} {{ getStatus(item).text }}
+                        </span>
+                    </td>
+
+                    <td v-html="item.catatanHTML"></td>
+
+                    <td>
+                        <div v-if="editingItem && editingItem.kode === item.kode">
+                            <button @click="saveEdit" class="btn-primary">Simpan</button>
+                            <button @click="cancelEdit" class="btn-secondary">Batal</button>
+                        </div>
+                        <div v-else>
+                            <button @click="startEdit(item)" class="btn-edit">Edit Stok</button>
+                        </div>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <script src="js/dataBahanAjar.js"></script>
+    <script src="js/stok-app.js"></script>
+</body>
+</html>
